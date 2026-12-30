@@ -1,0 +1,18 @@
+[Unit]
+Description=Karaoke phone page and TV screen
+After=karaoke-engine.service karaoke-screen.service network-online.target
+Wants=network-online.target
+[Service]
+User=pi
+Group=audio
+SupplementaryGroups=video
+StateDirectory=karaoke
+StateDirectoryMode=0700
+Environment=RUNTIME_DIRECTORY=/run/karaoke-screen
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+ExecStartPre=-/usr/bin/cec-ctl -d0 --playback --osd-name Karaoke --skip-info
+ExecStart=/usr/bin/python3 /opt/karaoke/server.py
+Restart=always
+RestartSec=2
+[Install]
+WantedBy=multi-user.target

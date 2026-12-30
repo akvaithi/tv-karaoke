@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Karaoke</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:480px;padding:calc(20px + env(safe-area-inset-top)) 18px 40px;background:#17131f;color:#f4efe6;font:17px/1.4 system-ui,sans-serif}
+h1{font-size:28px;margin:0 0 18px;font-weight:650}button{font:inherit;color:inherit;border:0;border-radius:12px;min-height:50px;padding:0 16px;background:#30283f}
+button{font-weight:600;cursor:pointer}button:active{opacity:.7}:focus-visible{outline:3px solid #ffb84d;outline-offset:2px}
+#tv{width:100%;margin-top:6px}#on{width:100%;margin-top:20px;min-height:68px;font-size:20px}#on[aria-pressed=true]{background:#ffb84d;color:#17131f}
+label{display:block;margin:20px 0 0}label span{display:flex;justify-content:space-between}label i{font-style:normal;color:#b3a9bf}
+input[type=range]{width:100%;height:36px;margin:0;accent-color:#ffb84d}meter{display:block;width:100%;height:6px}
+#say{color:#b3a9bf;min-height:24px;margin:10px 0 0}details{margin-top:30px;color:#b3a9bf}details button{color:#f4efe6;margin:10px 0}summary{cursor:pointer;min-height:32px}
+form{display:flex;gap:8px;margin:0 0 6px}input[type=search]{flex:1;min-width:0;font:inherit;min-height:50px;padding:0 14px;border-radius:12px;border:1px solid #5b5070;background:#211b2d;color:inherit}input::placeholder{color:#b3a9bf}
+ul{list-style:none;margin:0;padding:0}li{display:flex;align-items:center;gap:10px;border-bottom:1px solid #30283f}li>div,li>button.song{flex:1;min-width:0;padding:10px 0;background:none;border-radius:0;text-align:left;font-weight:500;overflow-wrap:anywhere}li small,#now small{display:block;color:#b3a9bf;font-weight:400}
+h2{font-size:17px;margin:22px 0 4px}#now{margin:18px 0;padding:14px 16px;border-radius:14px;background:#211b2d;overflow-wrap:anywhere}#now p{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}[hidden]{display:none!important}#note{color:#ffb84d}button:disabled{opacity:.45}
+</style><h1>Karaoke</h1>
+<form id="f"><input type="search" id="q" placeholder="Song or artist" aria-label="Song or artist" enterkeyhint="search"><button>Search</button></form>
+<button id="tv" hidden>Show on the TV</button><p id="note" role="status"></p><section id="found" hidden><h2>Tap a song to add it</h2><ul id="res"></ul><button id="shut">Close results</button></section>
+<section id="now" hidden><b id="nt"></b><small id="ns"></small><p><button id="pause">Pause</button><button id="restart">Start over</button><button id="skip">Next song</button></p></section>
+<section id="up" hidden><h2>Up next</h2><button id="carry" hidden>Carry on with the queue</button><ul id="ql"></ul></section><button id="on" aria-pressed="false">Mics off</button><p id="say" role="status">Connecting</p>
+<label><span>Mic 1</span><meter id="l0" max="1"></meter></label><label><span>Mic 2</span><meter id="l1" max="1"></meter></label>
+<label><span>Voices<i></i></span><input type="range" id="volume"></label><label><span>Song<i></i></span><input type="range" id="song"></label>
+<details><summary>More</summary><label><span>Reverb<i></i></span><input type="range" id="reverb"></label>
+<label><span>Mic 1 volume<i></i></span><input type="range" id="mic1"></label><label><span>Mic 2 volume<i></i></span><input type="range" id="mic2"></label>
+<button id="reset">Reset sound</button><p><small>Mics and songs are evened out by themselves. Reset goes back to levels that work.</small></p><h2>Delay test</h2>Hold the mics by the soundbar. It plays six clicks and times them.<br><button id="t">Play the clicks</button><div id="tr" role="status"></div><div id="st"></div></details>
+<script>
+const $=i=>document.getElementById(i);try{if(location.hash.length>1)localStorage.k=location.hash.slice(1)}catch{}
+const key=location.hash.slice(1)||localStorage.k||'';let held=0,isOn=false;
+async function call(p,m='GET',b){const r=await fetch('/api/'+p,{method:m,headers:{'X-Key':key},body:b});if(r.status==403)throw'Scan the code on the TV to connect';if(!r.ok)throw r.status==503?'The sound is starting':'That didn’t work';const j=await r.json();if(j.mics)show(j);return j}
+const post=p=>call(p,'POST').catch(say);function say(e){$('say').textContent=typeof e=='string'?e:'Can’t reach the karaoke box. Check that it has power and your phone is on the same Wi-Fi.'}
+const el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e},clock=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');let qs='',msg='';
+function row(s,fn,btn,also){const l=el('li'),b=el(btn?'div':'button',s.title,btn?'':'song');b.append(el('small',s.by+' · '+s.time));if(btn){const x=el('button',btn);x.setAttribute('aria-label',btn+' '+s.title);x.onclick=fn;l.append(b);if(also)l.append(also);l.append(x)}else{b.onclick=fn;l.append(b)}return l}
+function songs(s){const n=s.now,a=s.at;$('now').hidden=!n;if(n){$('nt').textContent=n.title;$('ns').textContent=s.phase!='playing'?'Loading':(a.paused?'Paused · ':'')+clock(a.at||0)+' of '+clock(a.of||0);$('pause').textContent=a.paused?'Play':'Pause';for(const k of['pause','restart'])$(k).disabled=s.phase!='playing'}
+$('note').textContent=msg||s.note||(s.host?'':'Songs are offline. The mics still work.');$('up').hidden=!s.queue.length;$('carry').hidden=!s.resting;const j=JSON.stringify(s.queue);if(j!=qs){qs=j;$('ql').replaceChildren(...s.queue.map((x,i)=>{let n;if(i){n=el('button','Next');n.setAttribute('aria-label','Play '+x.title+' next');n.onclick=()=>post('first?id='+x.id)}return row(x,()=>post('remove?id='+x.id),'Remove',n)}))}}
+$('f').onsubmit=async e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;$('q').blur();msg='Searching';$('note').textContent=msg;try{const r=await call('find?q='+encodeURIComponent(q));msg=r.error||(r.results.length?'':'Nothing found. Try the song name and the artist.');$('found').hidden=!r.results.length;
+$('res').replaceChildren(...r.results.map(s=>row(s,async()=>{try{await call('add','POST',JSON.stringify(s));msg='Added '+s.title;$('found').hidden=true;$('q').value=''}catch{msg='Couldn’t add that song. Try again.'}setTimeout(()=>msg='',3000)})))}catch(x){msg='Search isn’t answering. Try again in a moment.';setTimeout(()=>msg='',5000)}$('note').textContent=msg};
+$('shut').onclick=()=>{$('found').hidden=true;msg=''};for(const k of['pause','restart','skip'])$(k).onclick=()=>post('control?do='+k);
+function show(s){songs(s.songs);$('tv').hidden=s.shown;isOn=s.on;$('on').textContent=s.on?'Mics are on':'Turn mics on';$('on').setAttribute('aria-pressed',s.on);
+$('say').textContent=s.mics.map((m,i)=>`Mic ${i+1}: ${!m.alive?'not plugged in':m.silent?'tap the top of it':'ready'}`).join(' · ');
+s.mics.forEach((m,i)=>$('l'+i).value=Math.max(0,(Math.log10((m.level||0)*(m.auto||1)+1e-5)*20+60)/60));
+if(Date.now()>held)for(const k of['reverb','volume','song','mic1','mic2']){$(k).value=s[k];lab($(k))}
+$('tr').textContent=s.test;$('st').textContent=`Output ${(s.outMs||0).toFixed(0)} ms, dropouts ${s.dropouts}, mic resets ${s.resets}, feedback notches ${s.notches}`}
+const lab=e=>e.parentNode.querySelector('i').textContent=e.value;let w;
+document.querySelectorAll('[type=range]').forEach(e=>e.oninput=()=>{held=Date.now()+1500;lab(e);clearTimeout(w);w=setTimeout(()=>post(`set?${e.id}=${e.value}`),60)});
+$('tv').onclick=()=>post('show');$('on').onclick=()=>post('set?on='+(isOn?0:1));$('t').onclick=()=>post('test');$('reset').onclick=()=>{held=0;post('reset')};$('carry').onclick=()=>post('control?do=carry-on');
+(async function loop(){if(!document.hidden)await call('state').catch(say);setTimeout(loop,120)})()
+</script></html>

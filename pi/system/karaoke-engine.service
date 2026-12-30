@@ -1,0 +1,16 @@
+[Unit]
+Description=Karaoke sound: mics and song into the soundbar
+[Service]
+User=pi
+Group=audio
+RuntimeDirectory=karaoke
+RuntimeDirectoryMode=0750
+ExecStart=/opt/karaoke/engine /run/karaoke/engine.sock
+LimitRTPRIO=90
+# The sound has core 3 to itself: everything else is kept on 0-2 (cores.conf)
+CPUAffinity=3
+LimitMEMLOCK=infinity
+Restart=always
+RestartSec=2
+[Install]
+WantedBy=multi-user.target

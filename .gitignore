@@ -1,0 +1,6 @@
+out/
+node_modules/
+*.png
+!docs/*.png
+__pycache__/
+pi/build/out/

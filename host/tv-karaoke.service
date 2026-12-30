@@ -1,0 +1,34 @@
+[Unit]
+Description=Karaoke songs: looks them up on YouTube for the Raspberry Pi
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=karaoke
+Group=karaoke
+StateDirectory=tv-karaoke
+StateDirectoryMode=0700
+RuntimeDirectory=tv-karaoke
+RuntimeDirectoryMode=0755
+# PI=the Pi's address, written by install.sh. Reserve that address for the Pi in the router
+EnvironmentFile=/etc/tv-karaoke.env
+WorkingDirectory=/opt/tv-karaoke
+ExecStart=/usr/bin/node /opt/tv-karaoke/host.mjs
+Restart=always
+RestartSec=10
+TimeoutStopSec=15
+MemoryMax=1200M
+# If one lookup runs out of memory, only that lookup ends
+OOMPolicy=continue
+CPUWeight=80
+TasksMax=100
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+InaccessiblePaths=-/srv
+[Install]
+WantedBy=multi-user.target

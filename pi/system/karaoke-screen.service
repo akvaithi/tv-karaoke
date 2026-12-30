@@ -1,0 +1,14 @@
+[Unit]
+Description=Karaoke picture on the TV
+[Service]
+User=pi
+SupplementaryGroups=video render
+RuntimeDirectory=karaoke-screen
+RuntimeDirectoryMode=0750
+# The two planes are swapped on purpose: with the defaults the Pi 3 never shows the video plane, only sound
+Environment=HWDEC=v4l2m2m
+ExecStart=/usr/bin/mpv --no-config --idle=yes --force-window=yes --vo=gpu --gpu-context=drm --profile=fast --drm-draw-plane=overlay --drm-drmprime-video-plane=primary --hwdec=${HWDEC} --image-display-duration=inf --ao=alsa --audio-device=alsa/plughw:CARD=Loopback,DEV=0 --cache=yes --demuxer-max-bytes=24MiB --demuxer-max-back-bytes=0 --no-osc --osd-level=0 --no-input-terminal --really-quiet --background-color=#17131f --input-ipc-server=/run/karaoke-screen/mpv.sock
+Restart=always
+RestartSec=3
+[Install]
+WantedBy=multi-user.target

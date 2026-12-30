@@ -1,0 +1,2 @@
+# Let the sound service reset a stalled mic
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="046d", ATTR{idProduct}=="0a03", RUN+="/bin/chgrp audio /sys%p/authorized", RUN+="/bin/chmod 664 /sys%p/authorized"
